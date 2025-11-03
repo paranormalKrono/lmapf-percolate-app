@@ -1,0 +1,3 @@
+[workspace]
+members = ["lmapf-core", "lmapf-iced"]
+resolver = "2"
