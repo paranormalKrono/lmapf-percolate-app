@@ -1,6 +1,14 @@
-use super::types::{Agent, Grid};
+use super::types::{Agent, grid::Grid};
 
-pub struct Planner;
+pub struct Planner {
+    // CBS data
+}
+
+impl Default for Planner {
+    fn default() -> Self {
+        Self {}
+    }
+}
 
 impl Planner {
     pub fn step(&mut self, grid: &Grid, agents: &mut Vec<Agent>) {
@@ -8,20 +16,8 @@ impl Planner {
             let (x, y) = agent.position;
             let (tx, ty) = agent.target;
 
-            let new_x = if x < tx {
-                x + 1
-            } else if x > tx {
-                x - 1
-            } else {
-                x
-            };
-            let new_y = if y < ty {
-                y + 1
-            } else if y > ty {
-                y - 1
-            } else {
-                y
-            };
+            let new_x = 0_usize;
+            let new_y = 0_usize;
 
             agent.position = (new_x, new_y);
         }
