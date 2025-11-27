@@ -48,6 +48,8 @@ struct ConfigInputs {
     agents_count: String,
     seed: String,
     obstacles_density: String,
+    grid_width: String,
+    grid_height: String,
 }
 
 #[derive(Debug, Clone)]
@@ -64,6 +66,8 @@ enum Message {
     ToggleVisibilityFields(bool),
 
     // Input changes
+    GridWidthChanged(String),
+    GridHeightChanged(String),
     AgentsCountChanged(String),
     SeedChanged(String),
     ObstaclesDensityChanged(String),
@@ -95,6 +99,8 @@ impl Default for LmapfApp {
                     agents_count: config.agents_count.to_string(),
                     seed: config.simulation_cfg.seed.to_string(),
                     obstacles_density: config.grid_cfg.obstacles_density.0.to_string(),
+                    grid_width: config.grid_cfg.width.to_string(),
+                    grid_height: config.grid_cfg.height.to_string(),
                 },
                 ..Default::default()
             },
@@ -172,6 +178,18 @@ impl LmapfApp {
         let center_panel = container(
             column![
                 text("Параметры симуляции").size(18),
+                row![
+                    text("Размер сетки:").width(Length::Fixed(140.0)),
+                    text_input("Ширина", &self.ui_state.config_inputs.grid_width)
+                        .on_input(Message::GridWidthChanged)
+                        .width(Length::Fixed(60.0)),
+                    text("×").width(Length::Fixed(20.0)).size(16),
+                    text_input("Высота", &self.ui_state.config_inputs.grid_height)
+                        .on_input(Message::GridHeightChanged)
+                        .width(Length::Fixed(60.0)),
+                ]
+                .spacing(8)
+                .align_y(Vertical::Center),
                 row![
                     text("Агенты:").width(Length::Fixed(100.0)),
                     text_input("2", &self.ui_state.config_inputs.agents_count)
@@ -380,6 +398,13 @@ impl LmapfApp {
                 self.ui_state.show_visibility_fields = value;
             }
             // Обработка ввода
+            Message::GridWidthChanged(value) => {
+                self.ui_state.config_inputs.grid_width = value;
+            }
+            Message::GridHeightChanged(value) => {
+                self.ui_state.config_inputs.grid_height = value;
+            }
+
             Message::AgentsCountChanged(value) => {
                 self.ui_state.config_inputs.agents_count = value;
             }
@@ -397,6 +422,27 @@ impl LmapfApp {
         // Валидация и применение настроек
         let mut valid = true;
         let mut error = String::new();
+
+        let (width, height) = if let (Ok(w), Ok(h)) = (
+            self.ui_state.config_inputs.grid_width.parse::<usize>(),
+            self.ui_state.config_inputs.grid_height.parse::<usize>(),
+        ) {
+            if w == 0 || h == 0 {
+                error = "Размеры сетки должны быть > 0".to_string();
+                valid = false;
+                (w, h)
+            } else if w > 200 || h > 200 {
+                error = "Максимальный размер сетки: 200x200".to_string();
+                valid = false;
+                (w, h)
+            } else {
+                (w, h)
+            }
+        } else {
+            error = "Неверные размеры сетки".to_string();
+            valid = false;
+            (self.config.grid_cfg.width, self.config.grid_cfg.height)
+        };
 
         // Валидация agents_count
         if let Ok(count) = self.ui_state.config_inputs.agents_count.parse::<usize>() {
@@ -433,6 +479,20 @@ impl LmapfApp {
         }
 
         if valid {
+            let area = width * height;
+            if self.config.agents_count > area {
+                error = format!(
+                    "Недостаточно места для {} агентов в сетке {}x{}",
+                    self.config.agents_count, width, height
+                );
+                valid = false;
+            }
+        }
+
+        if valid {
+            self.config.grid_cfg.width = width;
+            self.config.grid_cfg.height = height;
+
             // Перезапуск симуляции с новыми параметрами
             let res = Simulation::new(
                 self.config.agents_count,

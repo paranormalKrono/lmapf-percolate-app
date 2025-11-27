@@ -21,7 +21,17 @@ First result
 Created architecture, data flow, partially Simulation module, partially UI grid and UI agents
 ![](docs/results/first-result.png)
 
+
+Second result
+-
+Improved architecture, visualisation, added control panel and controls 
+![](docs/results/second-result.png)
+
 Tools
 -
 Rust with iced
-...
+
+
+Libraries
+-
+anyhow, thiserror, rand, rand_chacha
