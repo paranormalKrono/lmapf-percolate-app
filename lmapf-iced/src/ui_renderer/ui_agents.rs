@@ -1,28 +1,71 @@
+use crate::ui_colors::{get_agent_color, get_agent_transparent_color};
+
 use iced::{
-    Color, Point, Rectangle, Renderer, Theme,
+    Color, Renderer, Theme,
     widget::{self, canvas::Frame},
 };
-use lmapf_core::simulation::types::Agent;
+use lmapf_core::types::{Agent, AgentMpc, AgentState};
 
-pub struct UIAgent;
+pub struct UIAgents;
 
-impl UIAgent {
-    pub fn draw(
-        agents: &Vec<Agent>,
-        (cell_width, cell_height): (f32, f32),
+impl UIAgents {
+    pub fn draw_controls(agent: &Agent, frame: &mut Frame) {
+        let AgentMpc {
+            min_safe_distance,
+            u,
+            dt,
+            agent_radius,
+            ..
+        } = &*agent.mpc;
+
+        let AgentState { orientation, .. } = &agent.state;
+
+        let (x, y) = agent.get_position();
+        let mut p = iced::Point::new(x, y);
+        let mut ori = *orientation;
+        (0..u.len()).step_by(2).for_each(|k| {
+            let speed = u[k] as f32;
+            let steer = u[k + 1] as f32;
+            ori += dt * steer;
+            let ds = dt * speed;
+            let (dx, dy) = (ds * ori.cos(), ds * ori.sin());
+            p.x += dx;
+            p.y += dy;
+            let circle = widget::canvas::Path::circle(p, *agent_radius);
+            let circle_safe = widget::canvas::Path::circle(p, agent_radius + min_safe_distance);
+            frame.fill(
+                &circle_safe,
+                Color::from_rgba8(200, 200, 200, 0.1 / (k as f32 + 1.0)),
+            );
+            frame.fill(
+                &circle,
+                Color::from_rgba8(200, 200, 200, 0.4 / (k as f32 + 1.0)),
+            );
+        })
+    }
+
+    pub fn draw(agents: &[Agent], frame: &mut Frame, _renderer: &Renderer, _theme: &Theme) {
+        for agent in agents {
+            UIAgents::draw_agent(get_agent_color(agent.id), agent, frame);
+        }
+    }
+
+    pub fn draw_semitransparent_with_exclusive(
+        agents: &[Agent],
+        exclusive_id: u32,
         frame: &mut Frame,
         _renderer: &Renderer,
         _theme: &Theme,
-        _bounds: Rectangle,
     ) {
-        for agent in agents {
-            let (x, y) = agent.position;
-            let cx = (x as f32 + 0.5) * cell_width;
-            let cy = (y as f32 + 0.5) * cell_height;
-            let radius = (cell_width.min(cell_height) * 0.4).min(10.0);
-            let p = Point::new(cx, cy);
-            let circle = widget::canvas::Path::circle(p, radius);
-            frame.fill(&circle, Color::from_rgb8(70, 130, 180));
+        for agent in agents.iter().filter(|&a| a.id != exclusive_id) {
+            UIAgents::draw_agent(get_agent_transparent_color(agent.id), agent, frame);
         }
+    }
+
+    pub fn draw_agent(color: Color, agent: &Agent, frame: &mut Frame) {
+        let (x, y) = agent.get_position();
+        let p = iced::Point::new(x, y);
+        let circle = widget::canvas::Path::circle(p, agent.mpc.agent_radius);
+        frame.fill(&circle, color);
     }
 }

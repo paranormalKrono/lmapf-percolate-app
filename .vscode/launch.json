@@ -7,6 +7,28 @@
     {
       "type": "lldb",
       "request": "launch",
+      "name": "Debug executable 'lmapf-iced'",
+      "env": {
+        "RUST_BACKTRACE": "full",
+      },
+      "cargo": {
+        "args": [
+          "build",
+          "--bin=lmapf-iced",
+          "--package=lmapf-iced",
+        ],
+        "filter": {
+          "name": "lmapf-iced",
+          "kind": "bin"
+        }
+      },
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "externalTerminal"
+    },
+    {
+      "type": "lldb",
+      "request": "launch",
       "name": "Debug unit tests in library 'lmapf_core'",
       "cargo": {
         "args": [
@@ -18,24 +40,6 @@
         "filter": {
           "name": "lmapf_core",
           "kind": "lib"
-        }
-      },
-      "args": [],
-      "cwd": "${workspaceFolder}"
-    },
-    {
-      "type": "lldb",
-      "request": "launch",
-      "name": "Debug executable 'lmapf-iced'",
-      "cargo": {
-        "args": [
-          "build",
-          "--bin=lmapf-iced",
-          "--package=lmapf-iced"
-        ],
-        "filter": {
-          "name": "lmapf-iced",
-          "kind": "bin"
         }
       },
       "args": [],

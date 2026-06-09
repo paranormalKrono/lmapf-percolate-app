@@ -1,71 +1,49 @@
+pub mod agent;
 pub mod planner;
-pub mod types;
+pub mod simulation_state;
+pub mod warehouse;
 
 use anyhow::Result;
+use nalgebra::Point2;
 
-use planner::Planner;
-use types::{grid::GridConfig, simulation_state::SimulationState};
-
-#[derive(Debug, Clone)]
-pub struct SimulationCfg {
-    pub seed: u64,
-}
-
-pub struct Simulation {
-    state: SimulationState,
-    planner: Planner,
-    // curves
-}
-
-impl Default for Simulation {
-    fn default() -> Self {
-        Self {
-            state: Default::default(),
-            planner: Default::default(),
-        }
-    }
-}
+use crate::types::{AgentState, Planner, Simulation, SimulationConfig, SimulationState};
 
 impl Simulation {
-    pub fn new(agents_count: usize, cfg: &SimulationCfg, grid_cfg: &GridConfig) -> Result<Self> {
-        let state = SimulationState::generate_new(agents_count, grid_cfg, cfg.seed)?;
-        Ok(Self {
-            state,
-            planner: Planner::default(),
-        })
+    pub fn new(cfg: SimulationConfig) -> Result<Self> {
+        let mut state = SimulationState::generate_new(cfg)?;
+        Planner::give_goals(&mut state);
+        let planner = Planner::default();
+        Ok(Self { state, planner })
     }
-    pub fn step(&mut self) {
+    pub fn step(&mut self) -> Result<()> {
         let ss = &mut self.state;
-        self.planner.step(&ss.grid, &mut ss.agents);
+        self.planner.step(ss)?;
         ss.step += 1;
+        Ok(())
     }
-    pub fn state(&self) -> &SimulationState {
-        &self.state
-    }
-    pub fn reset(
-        &mut self,
-        agents_count: usize,
-        cfg: &SimulationCfg,
-        gcfg: &GridConfig,
-    ) -> Result<String> {
-        self.state = SimulationState::generate_new(agents_count, gcfg, cfg.seed)?;
-        self.planner = Planner::default();
+    pub fn reset(&mut self, cfg: SimulationConfig) -> Result<String> {
+        let mut state = SimulationState::generate_new(cfg)?;
+        let planner = Planner::default();
+        Planner::give_goals(&mut state);
+
+        self.state = state;
+        self.planner = planner;
         Ok("Restart complete".into())
     }
 
     pub fn obstacle_count(&self) -> usize {
-        self.state.grid.obstacles.len()
+        self.state.warehouse.static_obstacles.len()
     }
 
     pub fn agent_count(&self) -> usize {
         self.state.agents.len()
     }
 
-    pub fn agent_position(&self, id: usize) -> (usize, usize) {
-        self.state.agents[id].position
+    pub fn agent_position(&self, id: usize) -> AgentState {
+        self.state.agents[id].state
     }
 
-    pub fn agent_target(&self, id: usize) -> (usize, usize) {
-        self.state.agents[id].target
+    pub fn agent_target(&self, id: usize) -> Option<Point2<f32>> {
+        self.state.agents[id].goal
     }
 }
